@@ -1,16 +1,32 @@
 {
   "id": "./index.html",
-  "name": "AetherCam Ultra — 8K Doc & Pro Camera",
-  "short_name": "AetherCam",
-  "description": "1-Click Xiaomi-Style 8K Document Scanner, Handwriting AI OCR & Flagship Pro Camera",
+  "name": "Rajvardhan Cam Pro — 8K Doc & AI OCR",
+  "short_name": "Rajvardhan Cam",
+  "description": "Rajvardhan & Associates 8K Document Scanner, Handwriting AI OCR & Pro Camera",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0A1226",
+  "theme_color": "#0A1226",
   "orientation": "portrait",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
