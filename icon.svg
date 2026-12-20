@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#040712"/>
+      <stop offset="100%" stop-color="#0f1f3a"/>
+    </linearGradient>
+    <linearGradient id="neo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5d4"/>
+      <stop offset="50%" stop-color="#00bbf9"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="154" fill="none" stroke="url(#neo)" stroke-width="18"/>
+  <circle cx="256" cy="256" r="102" fill="#071122" stroke="#00f5d4" stroke-width="6" stroke-opacity="0.6"/>
+  <circle cx="256" cy="256" r="52" fill="url(#neo)"/>
+  <circle cx="235" cy="235" r="16" fill="#ffffff" opacity="0.9"/>
+  <path d="M92 156 V112 Q92 92 112 92 H156" fill="none" stroke="#00f5d4" stroke-width="15" stroke-linecap="round"/>
+  <path d="M420 156 V112 Q420 92 400 92 H356" fill="none" stroke="#00f5d4" stroke-width="15" stroke-linecap="round"/>
+  <path d="M92 356 V400 Q92 420 112 420 H156" fill="none" stroke="#00f5d4" stroke-width="15" stroke-linecap="round"/>
+  <path d="M420 356 V400 Q420 420 400 420 H356" fill="none" stroke="#00f5d4" stroke-width="15" stroke-linecap="round"/>
+</svg>
