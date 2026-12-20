@@ -376,6 +376,26 @@
   .loader.show { display: flex; }
   .spinner { width: 42px; height: 42px; border-radius: 50%; border: 3.5px solid rgba(255,255,255,0.18); border-top-color: var(--accent); animation: spin 0.75s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* AI OCR STUDIO MODAL */
+  .ocr-box {
+    width: 100%; min-height: 220px; max-height: 44vh; padding: 12px;
+    border-radius: 14px; border: 1px solid var(--border);
+    background: #070a12; color: #f8fafc; font-size: 14px; line-height: 1.65;
+    font-family: "Noto Sans Devanagari", -apple-system, sans-serif;
+    resize: vertical; user-select: text; -webkit-user-select: text;
+  }
+  .ocr-input {
+    width: 100%; padding: 11px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: #070a12; color: #fff;
+    font-size: 13px; user-select: text; -webkit-user-select: text;
+  }
+  .ocr-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: rgba(0,245,212,0.14); border: 1px solid rgba(0,245,212,0.4);
+    color: var(--accent); font-size: 11px; font-weight: 700;
+  }
+
 </style>
 </head>
 <body>
@@ -582,6 +602,7 @@
         <div class="mini-sl"><span>Paper Whiteness</span><input type="range" id="slWhite" min="175" max="245" value="218" /></div>
         <div class="mini-sl"><span>8K Sharpness</span><input type="range" id="slSharp" min="0" max="100" value="72" /></div>
       </div>
+      <button class="magic-btn" id="btnOpenOcr" style="padding:11px; font-size:13.5px; background:linear-gradient(135deg,#a855f7,#00bbf9); color:#fff;">🔍 AI OCR — Read Handwriting / Case Diary Text</button>
       <div class="export-grid">
         <button class="exp-btn primary" id="btnSaveDocImg">Save</button>
         <button class="exp-btn" id="btnSaveDocPdf">A4 PDF</button>
@@ -639,6 +660,45 @@
     </div>
     <div class="thumb-grid" id="singleTakeGrid"></div>
     <button class="magic-btn" id="btnSaveAllSingleTake" style="padding:12px;">Save All 6 Photos</button>
+  </div>
+</div>
+
+
+<!-- AI HANDWRITING OCR SHEET -->
+<div class="sheet-backdrop" id="ocrModal">
+  <div class="sheet" style="max-height:88vh;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div>
+        <h3 style="margin-bottom:3px;">🔍 AI Handwriting OCR Pro</h3>
+        <span class="ocr-badge">Hindi + English • Peshkar / Case Diary Specialist</span>
+      </div>
+      <button class="text-btn" onclick="document.getElementById('ocrModal').classList.remove('show')">Close</button>
+    </div>
+
+    <div id="ocrKeySection" style="display:flex; flex-direction:column; gap:6px;">
+      <div style="font-size:11.5px; color:var(--muted);">Free Google AI Studio API Key (Saved once on your phone):</div>
+      <div style="display:flex; gap:6px;">
+        <input type="password" id="geminiApiKey" class="ocr-input" placeholder="Paste Gemini API Key (AIza...)" />
+        <button class="exp-btn primary" id="btnSaveApiKey" style="padding:0 14px; white-space:nowrap;">Save Key</button>
+      </div>
+    </div>
+
+    <div class="chip-row" id="ocrModeChips">
+      <button class="chip active" data-omode="legal_hw">⚖️ Court / Case Diary Handwriting</button>
+      <button class="chip" data-omode="general">📄 Printed / General Doc</button>
+      <button class="chip" data-omode="translate_en">🌐 Read + English Translation</button>
+    </div>
+
+    <button class="magic-btn" id="btnRunAiOcr" style="padding:12px;">✨ Read Entire Page Text Now</button>
+
+    <textarea id="ocrOutput" class="ocr-box" placeholder="Extracted text will appear here. You can edit, copy, or share it directly..."></textarea>
+
+    <div class="export-grid" style="grid-template-columns:1fr 1fr 1fr;">
+      <button class="exp-btn primary" id="btnCopyOcr">📋 Copy Text</button>
+      <button class="exp-btn" id="btnShareOcr">📤 WhatsApp</button>
+      <button class="exp-btn" id="btnSaveOcrTxt">💾 Save .TXT</button>
+    </div>
   </div>
 </div>
 
@@ -1330,6 +1390,50 @@ function perspectiveWarp(srcCanvas, pts) {
     } else { dd[di]=dd[di+1]=dd[di+2]=dd[di+3]=255; }
   }
   dCtx.putImageData(dImg,0,0);
+  autoDeskewCanvas(warpedCanvas);
+}
+
+// ================= AUTO LINE-STRAIGHTENER (DESKEW) =================
+// Detects residual -6° to +6° tilt of text lines using horizontal projection variance & straightens automatically!
+function autoDeskewCanvas(canvas) {
+  const w = canvas.width, h = canvas.height;
+  if (w < 120 || h < 120) return;
+  const sw = 220, sh = Math.round(h * (220 / w));
+  const tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+  const tctx = tmp.getContext('2d'); tctx.drawImage(canvas, 0, 0, sw, sh);
+  const d = tctx.getImageData(0, 0, sw, sh).data;
+  const bin = new Uint8Array(sw * sh);
+  for (let i = 0; i < sw * sh; i++) {
+    const lum = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2];
+    bin[i] = lum < 155 ? 1 : 0;
+  }
+  let bestAngle = 0, bestScore = -1;
+  const cx = sw / 2, cy = sh / 2;
+  for (let deg = -6; deg <= 6; deg += 0.75) {
+    const rad = deg * Math.PI / 180;
+    const cos = Math.cos(rad), sin = Math.sin(rad);
+    const proj = new Int32Array(sh);
+    for (let y = 8; y < sh - 8; y += 2) {
+      for (let x = 8; x < sw - 8; x += 2) {
+        if (bin[y * sw + x]) {
+          const ny = Math.round((x - cx) * sin + (y - cy) * cos + cy);
+          if (ny >= 0 && ny < sh) proj[ny]++;
+        }
+      }
+    }
+    let score = 0;
+    for (let y = 0; y < sh; y++) score += proj[y] * proj[y];
+    if (score > bestScore) { bestScore = score; bestAngle = deg; }
+  }
+  if (Math.abs(bestAngle) >= 0.75) {
+    const rot = document.createElement('canvas'); rot.width = w; rot.height = h;
+    const rctx = rot.getContext('2d');
+    rctx.fillStyle = '#ffffff'; rctx.fillRect(0, 0, w, h);
+    rctx.translate(w / 2, h / 2);
+    rctx.rotate(bestAngle * Math.PI / 180);
+    rctx.drawImage(canvas, -w / 2, -h / 2);
+    canvas.getContext('2d').drawImage(rot, 0, 0);
+  }
 }
 
 // ================= STUDIO WORKFLOW =================
@@ -1578,6 +1682,100 @@ function openPdfModal() {
 window.removePdfPage = idx => { pdfPages.splice(idx,1); updateRightDock(); if(!pdfPages.length) document.getElementById('pdfModal').classList.remove('show'); else openPdfModal(); };
 document.getElementById('btnClearPdfQueue').onclick = () => { pdfPages=[]; updateRightDock(); document.getElementById('pdfModal').classList.remove('show'); };
 document.getElementById('btnExportMultiPdf').onclick = () => { if(pdfPages.length){ buildAndDownloadPdf(pdfPages,`AetherMultiDoc_${pdfPages.length}Pages.pdf`); document.getElementById('pdfModal').classList.remove('show'); } };
+
+// ================= AI HANDWRITING OCR ENGINE (GEMINI VISION) =================
+let ocrMode = 'legal_hw';
+const savedKey = localStorage.getItem('aether_gemini_key') || '';
+if (savedKey) document.getElementById('geminiApiKey').value = savedKey;
+
+document.getElementById('btnOpenOcr').onclick = () => {
+  document.getElementById('ocrModal').classList.add('show');
+};
+document.getElementById('btnSaveApiKey').onclick = () => {
+  const k = document.getElementById('geminiApiKey').value.trim();
+  if (!k) return showToast('Please paste API key first');
+  localStorage.setItem('aether_gemini_key', k);
+  showToast('API Key Saved on Phone!');
+};
+document.querySelectorAll('#ocrModeChips .chip').forEach(c => {
+  c.onclick = () => {
+    document.querySelectorAll('#ocrModeChips .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active'); ocrMode = c.dataset.omode;
+  };
+});
+
+document.getElementById('btnRunAiOcr').onclick = async () => {
+  const apiKey = (document.getElementById('geminiApiKey').value || localStorage.getItem('aether_gemini_key') || '').trim();
+  if (!apiKey) {
+    showToast('Please paste your free Google AI Studio API Key first!');
+    document.getElementById('geminiApiKey').focus();
+    return;
+  }
+  localStorage.setItem('aether_gemini_key', apiKey);
+  setLoader(true, 'AI Vision reading handwriting...');
+
+  const prompts = {
+    legal_hw: 'You are an expert Indian court & UP Police legal document transcriber. Carefully read EVERY word of this handwritten or printed document (such as Peshkar witness statements, Daroga Case Diary, FIR, court order, or land record) in Hindi (Devanagari) and/or English. Decipher messy, cursive, or rushed handwriting with maximum accuracy using legal context (names, dates, IPC/BNS/CrPC/BNSS sections, police station, court terms). Output ONLY the clean, complete transcribed text preserving paragraph structure. If a single word is genuinely illegible, write [अस्पष्ट].',
+    general: 'Extract and transcribe ALL text from this document accurately in its original language (Hindi/English). Preserve headings, numbers, dates, and line breaks. Output ONLY the extracted text.',
+    translate_en: 'First transcribe all Hindi/English text from this document accurately, then provide a clean, faithful English translation below it.'
+  };
+
+  try {
+    // Use high-res JPEG from cleanCanvas (or warpedCanvas if user prefers original strokes)
+    const b64 = cleanCanvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompts[ocrMode] },
+            { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.1 }
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) ? data.error.message : 'API Error');
+    }
+    const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+      ? data.candidates[0].content.parts.map(p => p.text || '').join('\n').trim()
+      : '';
+    document.getElementById('ocrOutput').value = text || 'No text detected.';
+    showToast('✨ Handwriting Read Successfully!');
+  } catch (err) {
+    document.getElementById('ocrOutput').value = 'Error: ' + err.message + '\n\nCheck your API key or internet connection.';
+    showToast('OCR Failed — Check API Key');
+  } finally {
+    setLoader(false);
+  }
+};
+
+document.getElementById('btnCopyOcr').onclick = async () => {
+  const txt = document.getElementById('ocrOutput').value;
+  if (!txt) return showToast('No text to copy');
+  await navigator.clipboard.writeText(txt);
+  showToast('📋 Text Copied!');
+};
+document.getElementById('btnShareOcr').onclick = async () => {
+  const txt = document.getElementById('ocrOutput').value;
+  if (!txt) return showToast('No text to share');
+  if (navigator.share) await navigator.share({ title: 'AetherCam OCR Text', text: txt });
+  else { await navigator.clipboard.writeText(txt); showToast('Copied for WhatsApp!'); }
+};
+document.getElementById('btnSaveOcrTxt').onclick = () => {
+  const txt = document.getElementById('ocrOutput').value;
+  if (!txt) return showToast('No text to save');
+  const a = document.createElement('a');
+  a.download = `AetherOCR_${Date.now()}.txt`;
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  a.click();
+  showToast('💾 Saved as .TXT!');
+};
+
 </script>
 </body>
 </html>
