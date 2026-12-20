@@ -7,9 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="manifest" href="./manifest.json?v=8" />
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=8" />
-<link rel="apple-touch-icon" href="./icon-512.png?v=8" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-512.png" />
 <title>Rajvardhan Cam Pro</title>
 <style>
   :root {
@@ -267,7 +267,7 @@
 
   /* SLIDE-UP TOOLS & PRO CONTROL SHEET */
   .sheet-backdrop {
-    position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,0.55);
+    position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,0.55);
     display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px);
   }
   .sheet-backdrop.show { display: flex; }
@@ -811,7 +811,7 @@
 let swReadyState = false;
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8', { scope: './' })
+    navigator.serviceWorker.register('/Rajvardhan-camera/sw.js', { scope: '/Rajvardhan-camera/' })
       .then(reg => {
         swReadyState = true;
         reg.update().catch(() => {});
@@ -849,9 +849,9 @@ async function runInstallDiagnostics() {
   checks.push(`${isHttps ? '✅' : '❌'} सुरक्षित लिंक (HTTPS): ${isHttps ? 'OK' : 'HTTPS ज़रूरी है'}`);
 
   let mOk = false, i192Ok = false, i512Ok = false;
-  try { const r = await fetch('./manifest.json?v=8', { cache: 'no-store' }); mOk = r.ok; } catch {}
-  try { const r = await fetch('./icon-192.png?v=8', { cache: 'no-store' }); i192Ok = r.ok; } catch {}
-  try { const r = await fetch('./icon-512.png?v=8', { cache: 'no-store' }); i512Ok = r.ok; } catch {}
+  try { const r = await fetch('/Rajvardhan-camera/manifest.json', { cache: 'no-store' }); mOk = r.ok; } catch {}
+  try { const r = await fetch('/Rajvardhan-camera/icon-192.png', { cache: 'no-store' }); i192Ok = r.ok; } catch {}
+  try { const r = await fetch('/Rajvardhan-camera/icon-512.png', { cache: 'no-store' }); i512Ok = r.ok; } catch {}
 
   checks.push(`${mOk ? '✅' : '❌'} manifest.json: ${mOk ? 'OK' : 'GitHub पर अपलोड नहीं है!'}`);
   checks.push(`${i192Ok ? '✅' : '❌'} icon-192.png: ${i192Ok ? 'OK' : 'GitHub पर अपलोड नहीं है!'}`);

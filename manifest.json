@@ -1,39 +1,30 @@
 {
-  "id": "./?v=8",
+  "id": "/Rajvardhan-camera/",
   "name": "Rajvardhan Cam Pro",
   "short_name": "Rajvardhan Cam",
   "description": "Rajvardhan & Associates 8K Document Scanner, AI OCR & Pro Camera",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/Rajvardhan-camera/",
+  "scope": "/Rajvardhan-camera/",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "orientation": "portrait",
   "background_color": "#0A1226",
   "theme_color": "#0A1226",
   "prefer_related_applications": false,
-  "categories": [
-    "utilities",
-    "productivity",
-    "photo"
-  ],
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "/Rajvardhan-camera/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/Rajvardhan-camera/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/Rajvardhan-camera/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
