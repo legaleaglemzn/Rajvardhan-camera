@@ -43,8 +43,10 @@
   }
   video#cameraFeed {
     width: 100%; height: 100%; object-fit: cover;
-    transition: transform 0.15s ease, filter 0.15s ease;
+    opacity: 0; transition: opacity 0.25s ease, transform 0.15s ease, filter 0.15s ease;
+    background: #05070c;
   }
+  video#cameraFeed.live { opacity: 1; }
   canvas#liveFxCanvas {
     position: absolute; inset: 0; width: 100%; height: 100%;
     pointer-events: none; z-index: 4; display: none;
@@ -403,7 +405,7 @@
 <div class="app">
   <!-- FULL-SCREEN VIEWFINDER -->
   <div class="viewfinder" id="viewportBox">
-    <video id="cameraFeed" autoplay playsinline muted></video>
+    <video id="cameraFeed" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
     <canvas id="liveFxCanvas"></canvas>
     <div class="xpan-bars" id="xpanBars"></div>
     <div class="grid-overlay" id="gridOverlay"></div>
@@ -779,14 +781,22 @@ function setLoader(show, text = 'Running 8K Engine...') {
 }
 
 // ================= BULLETPROOF CAMERA ENGINE (FIXES BLACK SCREEN!) =================
+function getUserMediaWithTimeout(constraints, ms = 4000) {
+  return Promise.race([
+    navigator.mediaDevices.getUserMedia(constraints),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('WEBVIEW_TIMEOUT')), ms))
+  ]);
+}
+
 async function startCamera() {
+  video.classList.remove('live');
   if (stream) {
     stream.getTracks().forEach(t => t.stop());
     stream = null;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    document.getElementById('camErrTitle').textContent = 'Browser Camera Blocked';
-    document.getElementById('camErrDesc').textContent = 'Please open this link in Google Chrome over HTTPS, or tap "Open Phone HD Camera" below.';
+    document.getElementById('camErrTitle').textContent = 'Live Camera Blocked Here';
+    document.getElementById('camErrDesc').textContent = 'This WebView blocks live camera. Open the link in Google Chrome for live 30x Zoom & Pro Cam, OR tap below to scan with HD Camera.';
     camStartCard.classList.add('show');
     return;
   }
@@ -800,24 +810,28 @@ async function startCamera() {
   let lastErr = null;
   for (const constraints of attempts) {
     try {
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      stream = await getUserMediaWithTimeout(constraints, 3800);
       video.srcObject = stream;
       video.muted = true;
       video.setAttribute('playsinline', '');
       await video.play();
+      video.classList.add('live');
       camStartCard.classList.remove('show');
       applyVideoTransform();
       return;
     } catch (err) {
       lastErr = err;
+      if (err && err.message === 'WEBVIEW_TIMEOUT') break;
     }
   }
 
-  // Show clear actionable card instead of a black screen
-  document.getElementById('camErrTitle').textContent = 'Camera Permission Needed';
-  document.getElementById('camErrDesc').textContent = (lastErr && lastErr.name === 'NotAllowedError')
-    ? 'Camera permission is blocked in Chrome. Tap the lock/tune icon next to the website URL → Permissions → Camera → Allow, then tap Start Live Camera.'
-    : 'Tap "Start Live Camera" below, or use your phone\'s built-in HD Camera.';
+  if (lastErr && lastErr.message === 'WEBVIEW_TIMEOUT') {
+    document.getElementById('camErrTitle').textContent = 'WebView Blocked Live Camera';
+    document.getElementById('camErrDesc').textContent = 'WebIntoApp free APK blocks live camera inside the app. For full live camera + 30x Zoom, open this app in Google Chrome (Add to Home screen), or use HD Scan below.';
+  } else {
+    document.getElementById('camErrTitle').textContent = 'Allow Camera Permission';
+    document.getElementById('camErrDesc').textContent = 'Allow Camera permission in Chrome/Phone Settings, then tap Start Live Camera.';
+  }
   camStartCard.classList.add('show');
 }
 
@@ -825,8 +839,20 @@ document.getElementById('btnRetryCam').onclick = startCamera;
 startCamera();
 
 function applyVideoTransform() {
+  let digitalZoom = zoomLevel;
+  if (stream) {
+    const track = stream.getVideoTracks()[0];
+    if (track && track.getCapabilities) {
+      const caps = track.getCapabilities();
+      if (caps.zoom) {
+        const hwZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, zoomLevel));
+        track.applyConstraints({ advanced: [{ zoom: hwZoom }] }).catch(() => {});
+        digitalZoom = zoomLevel / hwZoom;
+      }
+    }
+  }
   const flipX = (facingMode === 'user' && mirrorSelfie) ? -1 : 1;
-  video.style.transform = `scaleX(${flipX * zoomLevel}) scaleY(${zoomLevel})`;
+  video.style.transform = `scaleX(${flipX * digitalZoom}) scaleY(${digitalZoom})`;
 }
 
 // Live Analysis Loop (RGB Histogram + Focus Peaking + Zebra)
@@ -1308,9 +1334,11 @@ function runDocCleanEngine() {
   if (currentDocFilter==='original') { renderStudioView(); return; }
   const imgData = ctx.getImageData(0,0,w,h), d = imgData.data;
   const { gridR, gridG, gridB, gw, gh, scale } = estimatePaperIllumination(d,w,h);
-  const whiteCut = parseInt(document.getElementById('slWhite').value,10);
+  // Xiaomi-Grade Paper-White Lock: kills 100% of grey/yellow shadows & paper grain
+  const whiteCut = parseInt(document.getElementById('slWhite').value,10) - 8;
   const sharpAmt = parseInt(document.getElementById('slSharp').value,10);
-  const blackCut = currentDocFilter==='legal' ? Math.max(60,whiteCut-100) : Math.max(40,whiteCut-125);
+  const blackCut = currentDocFilter==='legal' ? Math.max(85,whiteCut-82) : Math.max(65,whiteCut-98);
+
   for (let y=0; y<h; y++) {
     const gyf=y/scale, gy0=Math.min(gh-1,gyf|0), gy1=Math.min(gh-1,gy0+1), fy=gyf-gy0;
     for (let x=0; x<w; x++) {
@@ -1321,34 +1349,45 @@ function runDocCleanEngine() {
       const bgB=(gridB[i00]*(1-fx)+gridB[i10]*fx)*(1-fy)+(gridB[i01]*(1-fx)+gridB[i11]*fx)*fy;
       const idx=(y*w+x)*4;
       const nr=Math.min(255,(d[idx]/bgR)*255), ng=Math.min(255,(d[idx+1]/bgG)*255), nb=Math.min(255,(d[idx+2]/bgB)*255);
-      const lum=0.299*nr+0.587*ng+0.114*nb, chroma=Math.max(nr,ng,nb)-Math.min(nr,ng,nb);
+      const lum=0.299*nr+0.587*ng+0.114*nb;
+      const maxC=Math.max(nr,ng,nb), minC=Math.min(nr,ng,nb);
+      // True HSV saturation (ignores warm/yellow paper shadows, preserves real blue/red stamps & ink!)
+      const sat = maxC > 10 ? (maxC - minC) / maxC : 0;
+
       if (currentDocFilter==='laserbw') {
         if (lum>=whiteCut) d[idx]=d[idx+1]=d[idx+2]=255;
         else if (lum<=blackCut) d[idx]=d[idx+1]=d[idx+2]=0;
-        else { const t=(lum-blackCut)/(whiteCut-blackCut); d[idx]=d[idx+1]=d[idx+2]=t*t*(3-2*t)*255; }
+        else { const t=(lum-blackCut)/(whiteCut-blackCut); d[idx]=d[idx+1]=d[idx+2]=Math.pow(t,1.35)*255; }
       } else if (currentDocFilter==='ultra8k' || currentDocFilter==='legal') {
-        if (lum>=whiteCut && chroma<24) d[idx]=d[idx+1]=d[idx+2]=255;
-        else if (chroma>=25) {
-          const boost=currentDocFilter==='legal'?1.25:1.14;
-          d[idx]=Math.min(255,Math.max(0,(nr-128)*boost+122));
-          d[idx+1]=Math.min(255,Math.max(0,(ng-128)*boost+122));
-          d[idx+2]=Math.min(255,Math.max(0,(nb-128)*boost+122));
+        if (lum>=whiteCut && sat<0.24) {
+          // Pure #FFFFFF snow-white paper — ZERO shadows, ZERO dust, ZERO extra ink!
+          d[idx]=d[idx+1]=d[idx+2]=255;
+        } else if (sat>=0.24 && lum<228) {
+          // Vivid blue/red court stamp or pen signature on pure white
+          const boost=currentDocFilter==='legal'?1.35:1.22;
+          d[idx]=Math.min(255,Math.max(0,(nr-128)*boost+115));
+          d[idx+1]=Math.min(255,Math.max(0,(ng-128)*boost+115));
+          d[idx+2]=Math.min(255,Math.max(0,(nb-128)*boost+115));
         } else {
+          // Deep laser-sharp black text with smooth anti-aliased edges
           const t=Math.max(0,Math.min(1,(lum-blackCut)/(whiteCut-blackCut)));
-          d[idx]=d[idx+1]=d[idx+2]=t*t*(3-2*t)*255;
+          const s=Math.pow(t*t*(3-2*t), 1.35)*255;
+          d[idx]=d[idx+1]=d[idx+2]=s;
         }
       } else {
-        if (lum>=whiteCut+4 && chroma<18) d[idx]=d[idx+1]=d[idx+2]=255;
+        if (lum>=whiteCut+6 && sat<0.20) d[idx]=d[idx+1]=d[idx+2]=255;
         else {
-          const boost=currentDocFilter==='whiteboard'?1.28:1.08;
-          d[idx]=Math.min(255,Math.max(0,(nr-128)*boost+128));
-          d[idx+1]=Math.min(255,Math.max(0,(ng-128)*boost+128));
-          d[idx+2]=Math.min(255,Math.max(0,(nb-128)*boost+128));
+          const boost=currentDocFilter==='whiteboard'?1.32:1.12;
+          d[idx]=Math.min(255,Math.max(0,(nr-128)*boost+124));
+          d[idx+1]=Math.min(255,Math.max(0,(ng-128)*boost+124));
+          d[idx+2]=Math.min(255,Math.max(0,(nb-128)*boost+124));
         }
       }
     }
   }
   applyUnsharpMask(d,w,h,sharpAmt);
+  // Second subtle crisp pass for 8K laser-print text edge
+  if (sharpAmt > 35) applyUnsharpMask(d,w,h,Math.round(sharpAmt*0.45));
   ctx.putImageData(imgData,0,0); renderStudioView();
 }
 

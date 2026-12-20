@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "AetherCam Ultra v5 — 8K Doc, AI OCR & Pro Cam",
+  "name": "AetherCam Ultra — 8K Doc & Pro Camera",
   "short_name": "AetherCam",
-  "description": "1-Click 8K Auto-Straighten Document Scanner, Handwriting AI OCR & Flagship Pro Camera",
+  "description": "1-Click Xiaomi-Style 8K Document Scanner, Handwriting AI OCR & Flagship Pro Camera",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
