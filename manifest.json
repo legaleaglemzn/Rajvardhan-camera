@@ -1,14 +1,24 @@
 {
-  "id": "./index.html",
-  "name": "Rajvardhan Cam Pro — 8K Doc & AI OCR",
+  "id": "./?v=8",
+  "name": "Rajvardhan Cam Pro",
   "short_name": "Rajvardhan Cam",
-  "description": "Rajvardhan & Associates 8K Document Scanner, Handwriting AI OCR & Pro Camera",
+  "description": "Rajvardhan & Associates 8K Document Scanner, AI OCR & Pro Camera",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
   "background_color": "#0A1226",
   "theme_color": "#0A1226",
-  "orientation": "portrait",
+  "prefer_related_applications": false,
+  "categories": [
+    "utilities",
+    "productivity",
+    "photo"
+  ],
   "icons": [
     {
       "src": "./icon-192.png",

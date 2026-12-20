@@ -7,9 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="manifest" href="./manifest.json" />
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-<link rel="apple-touch-icon" href="./icon-512.png" />
+<link rel="manifest" href="./manifest.json?v=8" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=8" />
+<link rel="apple-touch-icon" href="./icon-512.png?v=8" />
 <title>Rajvardhan Cam Pro</title>
 <style>
   :root {
@@ -190,7 +190,7 @@
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 
   .install-pill {
-    display: none; align-items: center; gap: 5px; padding: 5px 12px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px;
     border-radius: 999px; border: none; background: var(--accent); color: #02121f;
     font-size: 11px; font-weight: 800; cursor: pointer;
   }
@@ -779,6 +779,27 @@
   </div>
 </div>
 
+
+<!-- INSTALL CENTER & DIAGNOSTIC SHEET -->
+<div class="sheet-backdrop" id="installSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>📲 ऐप इंस्टॉल सेंटर (Install Check)</h3>
+      <button class="text-btn" onclick="document.getElementById('installSheet').classList.remove('show')">बंद करें</button>
+    </div>
+    <div id="installDiagList" style="display:flex; flex-direction:column; gap:8px; font-size:13px; background:#fff; padding:12px; border-radius:14px; border:1px solid #E2DDD2; color:#0F172A;">
+      <div>Checking installation readiness...</div>
+    </div>
+    <button class="magic-btn" id="btnDirectInstallNow" style="padding:13px;">📲 अभी इंस्टॉल करें (Install App)</button>
+    <div style="font-size:12px; color:#475569; line-height:1.55;">
+      <b>अगर ऊपर बटन दबाने से पॉपअप न आए:</b><br>
+      1. Chrome के ऊपर दाईं तरफ <b>3 डॉट्स (⋮)</b> दबाएं → <b>Add to Home screen</b> → <b>Install</b> दबाएं।<br>
+      2. अगर "Installing..." दिखकर रुक जाए, तो फ़ोन की <b>Settings → Apps → Chrome → Permissions → Home screen shortcuts</b> को <b>Allow</b> करें।
+    </div>
+  </div>
+</div>
+
 <input type="file" id="galleryInput" accept="image/*" hidden />
 <input type="file" id="nativeCamInput" accept="image/*" capture="environment" hidden />
 <div class="countdown" id="countdown">3</div>
@@ -786,25 +807,83 @@
 <div class="loader" id="loader"><div class="spinner"></div><div id="loaderText" style="font-weight:700; color:var(--accent); font-size:14px;">Processing...</div></div>
 
 <script>
-// Register Service Worker
+// Bulletproof Service Worker Registration (v8)
+let swReadyState = false;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js?v=8', { scope: './' })
+      .then(reg => {
+        swReadyState = true;
+        reg.update().catch(() => {});
+      })
+      .catch(() => { swReadyState = false; });
+  });
 }
 
-// Native PWA Install Prompt Handler
+// Bulletproof PWA Install Prompt & Live Diagnostic
 let deferredPrompt = null;
 const btnInstallApp = document.getElementById('btnInstallApp');
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isStandalone) {
+  btnInstallApp.style.display = 'none';
+}
+
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
-  btnInstallApp.classList.add('show');
+  btnInstallApp.style.display = 'inline-flex';
+  btnInstallApp.textContent = '📲 Install App (Ready)';
 });
-btnInstallApp.onclick = async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  const res = await deferredPrompt.userChoice;
-  if (res.outcome === 'accepted') btnInstallApp.classList.remove('show');
+
+window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
+  btnInstallApp.style.display = 'none';
+  document.getElementById('installSheet').classList.remove('show');
+  showToast('✅ Rajvardhan Cam Installed!');
+});
+
+async function runInstallDiagnostics() {
+  const list = document.getElementById('installDiagList');
+  const checks = [];
+  const isHttps = location.protocol === 'https:' || location.hostname === 'localhost';
+  checks.push(`${isHttps ? '✅' : '❌'} सुरक्षित लिंक (HTTPS): ${isHttps ? 'OK' : 'HTTPS ज़रूरी है'}`);
+
+  let mOk = false, i192Ok = false, i512Ok = false;
+  try { const r = await fetch('./manifest.json?v=8', { cache: 'no-store' }); mOk = r.ok; } catch {}
+  try { const r = await fetch('./icon-192.png?v=8', { cache: 'no-store' }); i192Ok = r.ok; } catch {}
+  try { const r = await fetch('./icon-512.png?v=8', { cache: 'no-store' }); i512Ok = r.ok; } catch {}
+
+  checks.push(`${mOk ? '✅' : '❌'} manifest.json: ${mOk ? 'OK' : 'GitHub पर अपलोड नहीं है!'}`);
+  checks.push(`${i192Ok ? '✅' : '❌'} icon-192.png: ${i192Ok ? 'OK' : 'GitHub पर अपलोड नहीं है!'}`);
+  checks.push(`${i512Ok ? '✅' : '❌'} icon-512.png: ${i512Ok ? 'OK' : 'GitHub पर अपलोड नहीं है!'}`);
+  checks.push(`${swReadyState ? '✅' : '⏳'} Service Worker: ${swReadyState ? 'Active' : 'Loading (1 बार रिफ्रेश करें)'}`);
+  checks.push(`${deferredPrompt ? '✅' : 'ℹ️'} Chrome Install Prompt: ${deferredPrompt ? 'तैयार है — नीचे बटन दबाएं!' : 'Chrome मेनू (⋮) → Add to Home screen इस्तेमाल करें'}`);
+
+  list.innerHTML = checks.map(c => `<div>${c}</div>`).join('');
+}
+
+async function triggerPwaInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const res = await deferredPrompt.userChoice;
+    if (res.outcome === 'accepted') {
+      btnInstallApp.style.display = 'none';
+      document.getElementById('installSheet').classList.remove('show');
+    }
+    deferredPrompt = null;
+  } else {
+    document.getElementById('installSheet').classList.add('show');
+    runInstallDiagnostics();
+  }
+}
+
+btnInstallApp.onclick = triggerPwaInstall;
+document.getElementById('btnDirectInstallNow').onclick = async () => {
+  if (deferredPrompt) {
+    await triggerPwaInstall();
+  } else {
+    showToast('ऊपर Chrome के 3 डॉट्स (⋮) → Add to Home screen दबाएं');
+  }
 };
 
 const video = document.getElementById('cameraFeed');
