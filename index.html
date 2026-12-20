@@ -570,7 +570,7 @@
     <div class="sub-hud">
       <div class="status-pill">
         <span class="rec-dot" id="recDot"></span>
-        <span id="badgeText">v12 • 1-Click 8K Auto-Adjust: ON</span>
+        <span id="badgeText">v13 • 1-Click Smart Crop + 8K</span>
       </div>
       <button class="install-pill" id="btnInstallApp">📲 Install App</button>
     </div>
@@ -676,7 +676,7 @@
 <div class="studio" id="studio">
   <div class="studio-top">
     <button class="text-btn" id="btnCloseStudio">← Back</button>
-    <div class="studio-title" id="studioTitle">8K Document Studio (v12)</div>
+    <div class="studio-title" id="studioTitle">8K Document Studio (v13)</div>
     <div style="display:flex; gap:6px;">
       <button class="text-btn" id="btnCompareToggle" style="display:none;">Compare</button>
       <button class="text-btn" id="btnRotate">↻ 90°</button>
@@ -694,8 +694,15 @@
   </div>
 
   <div class="studio-panel">
-    <div id="cropControls">
-      <button class="magic-btn" id="btnDoAdjust">✨ 1-क्लिक ADJUST (सीधा + 8K सफ़ेद)</button>
+    <div id="cropControls" style="display:flex; flex-direction:column; gap:8px;">
+      <div style="font-size:11.5px; color:#475569; text-align:center; font-weight:600;">
+        💡 कोने से या अंदर किसी भी साइड से खींचकर एडजस्ट करें (2.5x ज़ूम लेंस अपने आप दिखेगा)
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button type="button" class="exp-btn" id="btnReAutoDetect">🎯 स्मार्ट Auto-Crop</button>
+        <button type="button" class="exp-btn" id="btnFullPageCrop">⬜ पूरा पेज चुनें</button>
+      </div>
+      <button type="button" class="magic-btn" id="btnDoAdjust">✨ 1-क्लिक ADJUST (क्रॉप + सीधा + 8K सफ़ेद)</button>
     </div>
 
     <div id="docExportControls" style="display:none; flex-direction:column; gap:10px;">
@@ -712,7 +719,7 @@
         <div class="mini-sl"><span>Paper Whiteness</span><input type="range" id="slWhite" min="175" max="245" value="218" /></div>
         <div class="mini-sl"><span>8K Sharpness</span><input type="range" id="slSharp" min="0" max="100" value="72" /></div>
       </div>
-      <button type="button" class="magic-btn" id="btnOpenOcr" onclick="window.openOcrModal()" style="padding:12px; font-size:14px; background:linear-gradient(135deg,#6d28d9,#0284c7); color:#fff !important;">🔍 AI OCR (v12) — गंदी हैंडराइटिंग / केस डायरी पढ़ें</button>
+      <button type="button" class="magic-btn" id="btnOpenOcr" onclick="window.openOcrModal()" style="padding:12px; font-size:14px; background:linear-gradient(135deg,#6d28d9,#0284c7); color:#fff !important;">🔍 AI OCR (v13) — गंदी हैंडराइटिंग / केस डायरी पढ़ें</button>
       <div class="export-grid">
         <button class="exp-btn primary" id="btnSaveDocImg">Save</button>
         <button class="exp-btn" id="btnSaveDocPdf">A4 PDF</button>
@@ -1145,7 +1152,7 @@ function switchSection(sec) {
   if (isDoc) {
     video.style.filter = 'none';
     horizonWrap.classList.remove('show'); histCanvas.classList.remove('show'); liveFxCanvas.classList.remove('show');
-    stageBadge.textContent = autoAdjustOnCapture ? 'v12 • 1-Click 8K Auto-Adjust: ON' : 'Manual Corner Crop Mode';
+    stageBadge.textContent = autoAdjustOnCapture ? 'v13 • 1-Click Smart Crop + 8K' : 'Manual Corner Crop Mode';
   } else {
     syncLiveFilter();
     horizonWrap.classList.toggle('show', showLevel);
@@ -1173,7 +1180,7 @@ document.querySelectorAll('#docSubmodes .m-tab').forEach(b => {
   b.onclick = () => {
     document.querySelectorAll('#docSubmodes .m-tab').forEach(x => x.classList.remove('active'));
     b.classList.add('active'); docSubmode = b.dataset.dmode; idCardFront = null;
-    stageBadge.textContent = docSubmode === 'idcard' ? 'ID Card: Capture Front Side' : (docSubmode === 'multi' ? 'Multi-Page PDF Mode' : 'v12 • 1-Click 8K Auto-Adjust: ON');
+    stageBadge.textContent = docSubmode === 'idcard' ? 'ID Card: Capture Front Side' : (docSubmode === 'multi' ? 'Multi-Page PDF Mode' : 'v13 • 1-Click Smart Crop + 8K');
   };
 });
 document.querySelectorAll('#camSubmodes .m-tab').forEach(b => {
@@ -1194,7 +1201,7 @@ document.getElementById('toolsSheet').onclick = e => { if (e.target.id === 'tool
 
 document.getElementById('tAutoAdj').onclick = function() {
   autoAdjustOnCapture = !autoAdjustOnCapture; this.classList.toggle('active', autoAdjustOnCapture);
-  if (activeSection === 'doc') stageBadge.textContent = autoAdjustOnCapture ? 'v12 • 1-Click 8K Auto-Adjust: ON' : 'Manual Corner Crop Mode';
+  if (activeSection === 'doc') stageBadge.textContent = autoAdjustOnCapture ? 'v13 • 1-Click Smart Crop + 8K' : 'Manual Corner Crop Mode';
 };
 document.getElementById('tGrid').onclick = function() {
   gridIdx = (gridIdx+1)%gridModes.length; gridOverlay.className = 'grid-overlay '+gridModes[gridIdx];
@@ -1450,31 +1457,242 @@ document.getElementById('galleryInput').onchange = handleFile;
 document.getElementById('nativeCamInput').onchange = handleFile;
 
 // ================= 8K DOCUMENT ENGINE =================
+// ================= INTELLIGENT DOCUMENT CORNER DETECTOR (v13) =================
+// Uses 2-pass smoothed Color-Sobel Gradients + Continuous 10px Dual-Band Paper-vs-Desk Contrast
+// + Directional Hough Line Fitting & Exact Geometric Intersections.
+// Immune to half-page shadows, inner text/borders, light desks, thumbs, and tight full-page shots!
 function autoDetectCorners(canvas) {
-  const w = canvas.width, h = canvas.height, sw = 260, sh = Math.round(h*(260/w));
-  const tmp = document.createElement('canvas'); tmp.width=sw; tmp.height=sh;
-  tmp.getContext('2d').drawImage(canvas,0,0,sw,sh);
-  const d = tmp.getContext('2d').getImageData(0,0,sw,sh).data;
-  const gray = new Float32Array(sw*sh), hist = new Uint32Array(256);
-  for (let i=0; i<sw*sh; i++) { const g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]; gray[i]=g; hist[Math.min(255,g|0)]++; }
-  let total=sw*sh, sumAll=0; for (let t=0; t<256; t++) sumAll += t*hist[t];
-  let sumB=0, wB=0, maxVar=0, thresh=135;
-  for (let t=0; t<256; t++) {
-    wB+=hist[t]; if (!wB) continue; const wF=total-wB; if (!wF) break; sumB+=t*hist[t];
-    const mB=sumB/wB, mF=(sumAll-sumB)/wF, v=wB*wF*(mB-mF)*(mB-mF);
-    if (v>maxVar) { maxVar=v; thresh=t; }
+  const w = canvas.width, h = canvas.height;
+  const maxDim = 210;
+  const scale = maxDim / Math.max(w, h);
+  const sw = Math.max(40, Math.round(w * scale));
+  const sh = Math.max(40, Math.round(h * scale));
+  const tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+  tmp.getContext('2d').drawImage(canvas, 0, 0, sw, sh);
+  const raw = tmp.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const N = sw * sh;
+
+  let R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
+  for (let i = 0; i < N; i++) { R[i] = raw[i*4]; G[i] = raw[i*4+1]; B[i] = raw[i*4+2]; }
+
+  // 1. Two passes of 3x3 box blur to kill text/handwriting noise while keeping sharp document edges
+  function blur3x3(src) {
+    const out = new Float32Array(N);
+    for (let y = 0; y < sh; y++) {
+      const ym = Math.max(0, y - 1) * sw, y0 = y * sw, yp = Math.min(sh - 1, y + 1) * sw;
+      for (let x = 0; x < sw; x++) {
+        const xm = Math.max(0, x - 1), xp = Math.min(sw - 1, x + 1);
+        out[y0 + x] = (
+          src[ym + xm] + src[ym + x] + src[ym + xp] +
+          src[y0 + xm] + src[y0 + x] + src[y0 + xp] +
+          src[yp + xm] + src[yp + x] + src[yp + xp]
+        ) / 9;
+      }
+    }
+    return out;
   }
-  let tl={x:sw*0.04,y:sh*0.04,s:Infinity}, tr={x:sw*0.96,y:sh*0.04,s:-Infinity}, br={x:sw*0.96,y:sh*0.96,s:-Infinity}, bl={x:sw*0.04,y:sh*0.96,s:Infinity}, count=0;
-  for (let y=5; y<sh-5; y++) for (let x=5; x<sw-5; x++) {
-    if (gray[y*sw+x]>thresh && ((gray[(y-1)*sw+x]>thresh)+(gray[(y+1)*sw+x]>thresh)+(gray[y*sw+x-1]>thresh)+(gray[y*sw+x+1]>thresh))>=3) {
-      count++; const s1=x+y, s2=x-y;
-      if (s1<tl.s) tl={x,y,s:s1}; if (s2>tr.s) tr={x,y,s:s2}; if (s1>br.s) br={x,y,s:s1}; if (s2<bl.s) bl={x,y,s:s2};
+  for (let pass = 0; pass < 2; pass++) { R = blur3x3(R); G = blur3x3(G); B = blur3x3(B); }
+
+  const lum = new Float32Array(N);
+  for (let i = 0; i < N; i++) lum[i] = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i];
+
+  // 2. Color Sobel Gradients + Signed Luminance Gradients
+  const gmag = new Float32Array(N), lgx = new Float32Array(N), lgy = new Float32Array(N);
+  for (let y = 1; y < sh - 1; y++) {
+    const ym = (y - 1) * sw, y0 = y * sw, yp = (y + 1) * sw;
+    for (let x = 1; x < sw - 1; x++) {
+      const i = y0 + x;
+      const rx = -R[ym+x-1]+R[ym+x+1]-2*R[y0+x-1]+2*R[y0+x+1]-R[yp+x-1]+R[yp+x+1];
+      const ry = -R[ym+x-1]-2*R[ym+x]-R[ym+x+1]+R[yp+x-1]+2*R[yp+x]+R[yp+x+1];
+      const gx = -G[ym+x-1]+G[ym+x+1]-2*G[y0+x-1]+2*G[y0+x+1]-G[yp+x-1]+G[yp+x+1];
+      const gy = -G[ym+x-1]-2*G[ym+x]-G[ym+x+1]+G[yp+x-1]+2*G[yp+x]+G[yp+x+1];
+      const bx = -B[ym+x-1]+B[ym+x+1]-2*B[y0+x-1]+2*B[y0+x+1]-B[yp+x-1]+B[yp+x+1];
+      const by = -B[ym+x-1]-2*B[ym+x]-B[ym+x+1]+B[yp+x-1]+2*B[yp+x]+B[yp+x+1];
+      gmag[i] = Math.sqrt(rx*rx + ry*ry + gx*gx + gy*gy + bx*bx + by*by) / 3.0;
+      lgx[i] = -lum[ym+x-1]+lum[ym+x+1]-2*lum[y0+x-1]+2*lum[y0+x+1]-lum[yp+x-1]+lum[yp+x+1];
+      lgy[i] = -lum[ym+x-1]-2*lum[ym+x]-lum[ym+x+1]+lum[yp+x-1]+2*lum[yp+x]+lum[yp+x+1];
     }
   }
-  const ratio = count/(sw*sh);
-  if (ratio<0.14 || ratio>0.90) return [{x:w*0.04,y:h*0.04},{x:w*0.96,y:h*0.04},{x:w*0.96,y:h*0.96},{x:w*0.04,y:h*0.96}];
-  const sx=w/sw, sy=h/sh;
-  return [{x:tl.x*sx,y:tl.y*sy},{x:tr.x*sx,y:tr.y*sy},{x:br.x*sx,y:br.y*sy},{x:bl.x*sx,y:bl.y*sy}];
+
+  // Directional Non-Maximum Suppression (1px razor-sharp edges)
+  const gmagV = new Float32Array(N), gmagH = new Float32Array(N);
+  for (let y = 1; y < sh - 1; y++) {
+    for (let x = 1; x < sw - 1; x++) {
+      const i = y * sw + x, v = gmag[i];
+      if (v >= gmag[i - sw] && v >= gmag[i + sw]) gmagV[i] = v;
+      if (v >= gmag[i - 1] && v >= gmag[i + 1]) gmagH[i] = v;
+    }
+  }
+
+  // 3. Directional Outward-Facing Side Line Fitting (Top, Bottom, Left, Right)
+  // Compares continuous 10px MAX paper color on INSIDE vs OUTSIDE -> ignores periodic text & inner boxes!
+  const slopes = [];
+  for (let s = -0.42; s <= 0.421; s += 0.02) slopes.push(s);
+
+  function fitSide(side) {
+    let bestScore = -1, best = null;
+    const scoreMap = new Float32Array(N);
+
+    if (side === 'top' || side === 'bottom') {
+      const yStart = side === 'top' ? 3 : Math.floor(sh * 0.52);
+      const yEnd = side === 'top' ? Math.floor(sh * 0.48) : sh - 4;
+      const sign = side === 'top' ? 1 : -1;
+
+      for (let y = yStart; y < yEnd; y++) {
+        const outerPref = side === 'top'
+          ? (1.0 - 0.45 * (y / (sh * 0.5)))
+          : (0.55 + 0.45 * ((y - sh * 0.5) / (sh * 0.5)));
+        for (let x = 3; x < sw - 3; x++) {
+          const i = y * sw + x, gv = gmagV[i];
+          if (gv <= 10) continue;
+          if (!(Math.abs(lgy[i]) > Math.abs(lgx[i]) * 0.65 || gv > 16)) continue;
+          let inR = 0, inG = 0, inB = 0, outR = 0, outG = 0, outB = 0;
+          for (let k = 3; k <= 12; k++) {
+            const yi = Math.max(0, Math.min(sh - 1, y + sign * k)) * sw + x;
+            const yo = Math.max(0, Math.min(sh - 1, y - sign * k)) * sw + x;
+            if (R[yi] > inR) inR = R[yi]; if (G[yi] > inG) inG = G[yi]; if (B[yi] > inB) inB = B[yi];
+            if (R[yo] > outR) outR = R[yo]; if (G[yo] > outG) outG = G[yo]; if (B[yo] > outB) outB = B[yo];
+          }
+          const cdiff = Math.hypot(inR - outR, inG - outG, inB - outB);
+          const ldiff = (0.299*inR + 0.587*inG + 0.114*inB) - (0.299*outR + 0.587*outG + 0.114*outB);
+          const inSat = Math.max(inR,inG,inB) > 10 ? (Math.max(inR,inG,inB) - Math.min(inR,inG,inB)) / Math.max(inR,inG,inB) : 0;
+          const outSat = Math.max(outR,outG,outB) > 10 ? (Math.max(outR,outG,outB) - Math.min(outR,outG,outB)) / Math.max(outR,outG,outB) : 0;
+          if (cdiff > 20 && (ldiff > 6 || (cdiff > 42 && inSat > outSat + 0.12))) {
+            scoreMap[i] = gv * (1.0 + Math.min(120, cdiff) / 50.0) * outerPref;
+          }
+        }
+      }
+
+      const xMin = Math.floor(sw * 0.08), xMax = Math.floor(sw * 0.92), cx = sw / 2.0;
+      const totalPts = Math.floor((xMax - xMin) / 2);
+      for (let si = 0; si < slopes.length; si++) {
+        const m = slopes[si];
+        for (let y0 = yStart; y0 < yEnd; y0 += 2) {
+          let sum = 0, sup = 0, validCnt = 0;
+          for (let x = xMin; x < xMax; x += 2) {
+            const yy = Math.round(y0 + m * (x - cx));
+            if (yy >= 2 && yy < sh - 2) {
+              validCnt++;
+              const idx = yy * sw + x;
+              const v = Math.max(scoreMap[idx], scoreMap[idx - sw], scoreMap[idx + sw]);
+              if (v > 0) { sum += v; sup++; }
+            }
+          }
+          if (validCnt < totalPts * 0.4) continue;
+          const supRatio = sup / totalPts;
+          const sc = sum * (0.4 + 0.6 * supRatio);
+          if (sc > bestScore) { bestScore = sc; best = { m, b: y0 - m * cx, sc, supRatio }; }
+        }
+      }
+    } else {
+      const xStart = side === 'left' ? 3 : Math.floor(sw * 0.52);
+      const xEnd = side === 'left' ? Math.floor(sw * 0.48) : sw - 4;
+      const sign = side === 'left' ? 1 : -1;
+
+      for (let x = xStart; x < xEnd; x++) {
+        const outerPref = side === 'left'
+          ? (1.0 - 0.45 * (x / (sw * 0.5)))
+          : (0.55 + 0.45 * ((x - sw * 0.5) / (sw * 0.5)));
+        for (let y = 3; y < sh - 3; y++) {
+          const i = y * sw + x, gh = gmagH[i];
+          if (gh <= 10) continue;
+          if (!(Math.abs(lgx[i]) > Math.abs(lgy[i]) * 0.65 || gh > 16)) continue;
+          let inR = 0, inG = 0, inB = 0, outR = 0, outG = 0, outB = 0;
+          const row = y * sw;
+          for (let k = 3; k <= 12; k++) {
+            const xi = row + Math.max(0, Math.min(sw - 1, x + sign * k));
+            const xo = row + Math.max(0, Math.min(sw - 1, x - sign * k));
+            if (R[xi] > inR) inR = R[xi]; if (G[xi] > inG) inG = G[xi]; if (B[xi] > inB) inB = B[xi];
+            if (R[xo] > outR) outR = R[xo]; if (G[xo] > outG) outG = G[xo]; if (B[xo] > outB) outB = B[xo];
+          }
+          const cdiff = Math.hypot(inR - outR, inG - outG, inB - outB);
+          const ldiff = (0.299*inR + 0.587*inG + 0.114*inB) - (0.299*outR + 0.587*outG + 0.114*outB);
+          const inSat = Math.max(inR,inG,inB) > 10 ? (Math.max(inR,inG,inB) - Math.min(inR,inG,inB)) / Math.max(inR,inG,inB) : 0;
+          const outSat = Math.max(outR,outG,outB) > 10 ? (Math.max(outR,outG,outB) - Math.min(outR,outG,outB)) / Math.max(outR,outG,outB) : 0;
+          if (cdiff > 20 && (ldiff > 6 || (cdiff > 42 && inSat > outSat + 0.12))) {
+            scoreMap[i] = gh * (1.0 + Math.min(120, cdiff) / 50.0) * outerPref;
+          }
+        }
+      }
+
+      const yMin = Math.floor(sh * 0.08), yMax = Math.floor(sh * 0.92), cy = sh / 2.0;
+      const totalPts = Math.floor((yMax - yMin) / 2);
+      for (let si = 0; si < slopes.length; si++) {
+        const m = slopes[si];
+        for (let x0 = xStart; x0 < xEnd; x0 += 2) {
+          let sum = 0, sup = 0, validCnt = 0;
+          for (let y = yMin; y < yMax; y += 2) {
+            const xx = Math.round(x0 + m * (y - cy));
+            if (xx >= 2 && xx < sw - 2) {
+              validCnt++;
+              const idx = y * sw + xx;
+              const v = Math.max(scoreMap[idx], scoreMap[idx - 1], scoreMap[idx + 1]);
+              if (v > 0) { sum += v; sup++; }
+            }
+          }
+          if (validCnt < totalPts * 0.4) continue;
+          const supRatio = sup / totalPts;
+          const sc = sum * (0.4 + 0.6 * supRatio);
+          if (sc > bestScore) { bestScore = sc; best = { m, b: x0 - m * cy, sc, supRatio }; }
+        }
+      }
+    }
+    return best;
+  }
+
+  const top = fitSide('top'), bot = fitSide('bottom'), left = fitSide('left'), right = fitSide('right');
+  const pick = (p, def) => (!p || p.supRatio < 0.24 || p.sc < 340) ? def : { m: p.m, b: p.b };
+
+  const lt = pick(top,   { m: 0, b: 0 });
+  const lb = pick(bot,   { m: 0, b: sh - 1 });
+  const ll = pick(left,  { m: 0, b: 0 });
+  const lr = pick(right, { m: 0, b: sw - 1 });
+
+  function intersect(hLine, vLine) {
+    const denom = 1.0 - hLine.m * vLine.m;
+    if (Math.abs(denom) < 1e-4) return { x: sw / 2, y: sh / 2 };
+    const y = (hLine.m * vLine.b + hLine.b) / denom;
+    const x = vLine.m * y + vLine.b;
+    return { x: Math.max(0, Math.min(sw - 1, x)), y: Math.max(0, Math.min(sh - 1, y)) };
+  }
+
+  const inv = 1.0 / scale;
+  const pts = [
+    intersect(lt, ll),
+    intersect(lt, lr),
+    intersect(lb, lr),
+    intersect(lb, ll)
+  ].map(p => ({ x: Math.max(0, Math.min(w, p.x * inv)), y: Math.max(0, Math.min(h, p.y * inv)) }));
+
+  // Geometry sanity check: verify convex quad with area >= 18% of image
+  function quadArea(q) {
+    let a = 0;
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; a += q[i].x * q[j].y - q[j].x * q[i].y; }
+    return Math.abs(a) * 0.5;
+  }
+  function isConvex(q) {
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i+1)%4], c = q[(i+2)%4];
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (Math.abs(cross) > 1e-3) {
+        const s = cross > 0 ? 1 : -1;
+        if (sign === 0) sign = s;
+        else if (sign !== s) return false;
+      }
+    }
+    return true;
+  }
+
+  if (!isConvex(pts) || quadArea(pts) < w * h * 0.18) {
+    return [
+      { x: w * 0.02, y: h * 0.02 },
+      { x: w * 0.98, y: h * 0.02 },
+      { x: w * 0.98, y: h * 0.98 },
+      { x: w * 0.02, y: h * 0.98 }
+    ];
+  }
+  return pts;
 }
 
 function estimatePaperIllumination(srcData, w, h) {
@@ -1654,7 +1872,14 @@ function autoDeskewCanvas(canvas) {
     for (let y = 0; y < sh; y++) score += proj[y] * proj[y];
     if (score > bestScore) { bestScore = score; bestAngle = deg; }
   }
-  if (Math.abs(bestAngle) >= 0.75) {
+  // Compute zero-angle baseline score so straight pages never jitter
+  let zeroScore = 0;
+  {
+    const zProj = new Int32Array(sh);
+    for (let y = 8; y < sh - 8; y += 2) for (let x = 8; x < sw - 8; x += 2) if (bin[y * sw + x]) zProj[y]++;
+    for (let y = 0; y < sh; y++) zeroScore += zProj[y] * zProj[y];
+  }
+  if (Math.abs(bestAngle) >= 0.75 && bestScore > zeroScore * 1.12) {
     const rot = document.createElement('canvas'); rot.width = w; rot.height = h;
     const rctx = rot.getContext('2d');
     rctx.fillStyle = '#ffffff'; rctx.fillRect(0, 0, w, h);
@@ -1699,8 +1924,8 @@ function handleIdCardStep() {
 
 function openDocStudio(showCrop) {
   studio.classList.add('show'); isCropped=!showCrop; compareMode=false;
-  document.getElementById('studioTitle').textContent = showCrop?'Adjust Corners (v12)':'8K Document Studio (v12)';
-  document.getElementById('cropControls').style.display = showCrop?'block':'none';
+  document.getElementById('studioTitle').textContent = showCrop?'Adjust Corners (v13)':'8K Document Studio (v13)';
+  document.getElementById('cropControls').style.display = showCrop?'flex':'none';
   document.getElementById('docExportControls').style.display = showCrop?'none':'flex';
   document.getElementById('photoLabControls').style.display = 'none';
   document.getElementById('btnCompareToggle').style.display = showCrop?'none':'inline-flex';
@@ -1732,37 +1957,264 @@ function syncOverlaySize() {
   overlayCanvas.style.width=rect.width+'px'; overlayCanvas.style.height=rect.height+'px';
   overlayCanvas.style.left=previewCanvas.offsetLeft+'px'; overlayCanvas.style.top=previewCanvas.offsetTop+'px';
 }
+// ================= PRO v13 MANUAL CROP: INTERIOR + EDGE + CORNER DRAG & 2.5x MAGNIFIER =================
+let cropDragMode = null; // null | { type:'corner', idx } | { type:'edge', i1, i2, name } | { type:'move' }
+let dragStartPt = null;
+let dragStartCorners = null;
+let loupeFocusPt = null;
+
 function drawCropOverlay() {
   syncOverlaySize();
-  const ow=overlayCanvas.width, oh=overlayCanvas.height, sx=ow/rawCanvas.width, sy=oh/rawCanvas.height;
-  oCtx.clearRect(0,0,ow,oh); oCtx.fillStyle='rgba(0,0,0,0.48)'; oCtx.fillRect(0,0,ow,oh);
-  oCtx.save(); oCtx.beginPath();
-  corners.forEach((c,i)=>i===0?oCtx.moveTo(c.x*sx,c.y*sy):oCtx.lineTo(c.x*sx,c.y*sy));
-  oCtx.closePath(); oCtx.globalCompositeOperation='destination-out'; oCtx.fill(); oCtx.restore();
+  const ow = overlayCanvas.width, oh = overlayCanvas.height;
+  if (!ow || !oh || !rawCanvas.width || !rawCanvas.height) return;
+  const sx = ow / rawCanvas.width, sy = oh / rawCanvas.height;
+
+  oCtx.clearRect(0, 0, ow, oh);
+  oCtx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+  oCtx.fillRect(0, 0, ow, oh);
+
+  // Cut out selected document polygon
+  oCtx.save();
   oCtx.beginPath();
-  corners.forEach((c,i)=>i===0?oCtx.moveTo(c.x*sx,c.y*sy):oCtx.lineTo(c.x*sx,c.y*sy));
-  oCtx.closePath(); oCtx.strokeStyle='#00f5d4'; oCtx.lineWidth=3; oCtx.stroke();
-  corners.forEach(c=>{
-    oCtx.beginPath(); oCtx.arc(c.x*sx,c.y*sy,15,0,Math.PI*2); oCtx.fillStyle='rgba(0,245,212,0.3)'; oCtx.fill();
-    oCtx.beginPath(); oCtx.arc(c.x*sx,c.y*sy,7,0,Math.PI*2); oCtx.fillStyle='#00f5d4'; oCtx.fill();
-    oCtx.strokeStyle='#fff'; oCtx.lineWidth=2; oCtx.stroke();
+  corners.forEach((c, i) => i === 0 ? oCtx.moveTo(c.x * sx, c.y * sy) : oCtx.lineTo(c.x * sx, c.y * sy));
+  oCtx.closePath();
+  oCtx.globalCompositeOperation = 'destination-out';
+  oCtx.fill();
+  oCtx.restore();
+
+  // Subtle 3x3 alignment grid inside document (helps align straight with text lines!)
+  oCtx.save();
+  oCtx.strokeStyle = 'rgba(0, 245, 212, 0.28)';
+  oCtx.lineWidth = 1;
+  for (let f = 1; f <= 2; f++) {
+    const t = f / 3;
+    const topX = (corners[0].x * (1-t) + corners[1].x * t) * sx, topY = (corners[0].y * (1-t) + corners[1].y * t) * sy;
+    const botX = (corners[3].x * (1-t) + corners[2].x * t) * sx, botY = (corners[3].y * (1-t) + corners[2].y * t) * sy;
+    oCtx.beginPath(); oCtx.moveTo(topX, topY); oCtx.lineTo(botX, botY); oCtx.stroke();
+    const lftX = (corners[0].x * (1-t) + corners[3].x * t) * sx, lftY = (corners[0].y * (1-t) + corners[3].y * t) * sy;
+    const rgtX = (corners[1].x * (1-t) + corners[2].x * t) * sx, rgtY = (corners[1].y * (1-t) + corners[2].y * t) * sy;
+    oCtx.beginPath(); oCtx.moveTo(lftX, lftY); oCtx.lineTo(rgtX, rgtY); oCtx.stroke();
+  }
+  oCtx.restore();
+
+  // Outer glowing border
+  oCtx.beginPath();
+  corners.forEach((c, i) => i === 0 ? oCtx.moveTo(c.x * sx, c.y * sy) : oCtx.lineTo(c.x * sx, c.y * sy));
+  oCtx.closePath();
+  oCtx.strokeStyle = '#00f5d4';
+  oCtx.lineWidth = 2.8;
+  oCtx.stroke();
+
+  // 4 Side-Edge Pill Bars (Top, Right, Bottom, Left) — drag ANY edge cleanly!
+  const edges = [[0,1],[1,2],[2,3],[3,0]];
+  edges.forEach(([a, b], ei) => {
+    const mx = ((corners[a].x + corners[b].x) * 0.5) * sx;
+    const my = ((corners[a].y + corners[b].y) * 0.5) * sy;
+    const ang = Math.atan2((corners[b].y - corners[a].y) * sy, (corners[b].x - corners[a].x) * sx);
+    const isAct = cropDragMode && cropDragMode.type === 'edge' && cropDragMode.i1 === a && cropDragMode.i2 === b;
+    oCtx.save();
+    oCtx.translate(mx, my);
+    oCtx.rotate(ang);
+    oCtx.beginPath();
+    oCtx.roundRect ? oCtx.roundRect(-18, -5.5, 36, 11, 6) : oCtx.rect(-18, -5.5, 36, 11);
+    oCtx.fillStyle = isAct ? '#fbbf24' : '#00f5d4';
+    oCtx.fill();
+    oCtx.strokeStyle = '#0B132B';
+    oCtx.lineWidth = 2;
+    oCtx.stroke();
+    oCtx.restore();
   });
+
+  // 4 Corner Handles
+  corners.forEach((c, idx) => {
+    const isAct = cropDragMode && cropDragMode.type === 'corner' && cropDragMode.idx === idx;
+    oCtx.beginPath(); oCtx.arc(c.x * sx, c.y * sy, isAct ? 18 : 15, 0, Math.PI * 2);
+    oCtx.fillStyle = isAct ? 'rgba(251, 191, 36, 0.35)' : 'rgba(0, 245, 212, 0.28)'; oCtx.fill();
+    oCtx.beginPath(); oCtx.arc(c.x * sx, c.y * sy, isAct ? 9 : 7.5, 0, Math.PI * 2);
+    oCtx.fillStyle = isAct ? '#fbbf24' : '#00f5d4'; oCtx.fill();
+    oCtx.strokeStyle = '#ffffff'; oCtx.lineWidth = 2.2; oCtx.stroke();
+  });
+
+  // Live 2.5x Zoom Magnifier Loupe while dragging corner or side edge!
+  if (loupeFocusPt && cropDragMode && cropDragMode.type !== 'move') {
+    const r = Math.min(58, Math.max(44, Math.min(ow, oh) * 0.16));
+    const fx = loupeFocusPt.x * sx;
+    // Place loupe on opposite top corner from finger so thumb NEVER hides it!
+    const lx = fx < ow * 0.5 ? ow - r - 12 : r + 12;
+    const ly = r + 12;
+    const zoom = 2.5;
+    const srcHalfW = (r / sx) / zoom, srcHalfH = (r / sy) / zoom;
+
+    oCtx.save();
+    oCtx.beginPath(); oCtx.arc(lx, ly, r, 0, Math.PI * 2); oCtx.clip();
+    oCtx.fillStyle = '#000'; oCtx.fillRect(lx - r, ly - r, r * 2, r * 2);
+    oCtx.drawImage(
+      rawCanvas,
+      loupeFocusPt.x - srcHalfW, loupeFocusPt.y - srcHalfH, srcHalfW * 2, srcHalfH * 2,
+      lx - r, ly - r, r * 2, r * 2
+    );
+    // Draw zoomed crop edges inside the magnifier
+    oCtx.beginPath();
+    corners.forEach((c, i) => {
+      const mx = lx + (c.x - loupeFocusPt.x) * sx * zoom;
+      const my = ly + (c.y - loupeFocusPt.y) * sy * zoom;
+      if (i === 0) oCtx.moveTo(mx, my); else oCtx.lineTo(mx, my);
+    });
+    oCtx.closePath();
+    oCtx.strokeStyle = '#00f5d4'; oCtx.lineWidth = 2.5; oCtx.stroke();
+    // Precision crosshair
+    oCtx.strokeStyle = '#fbbf24'; oCtx.lineWidth = 1.5;
+    oCtx.beginPath(); oCtx.moveTo(lx - 14, ly); oCtx.lineTo(lx + 14, ly); oCtx.moveTo(lx, ly - 14); oCtx.lineTo(lx, ly + 14); oCtx.stroke();
+    oCtx.restore();
+
+    oCtx.beginPath(); oCtx.arc(lx, ly, r, 0, Math.PI * 2);
+    oCtx.strokeStyle = '#fbbf24'; oCtx.lineWidth = 3; oCtx.stroke();
+  }
 }
+
 function getPt(e) {
-  const rect=overlayCanvas.getBoundingClientRect(), t=e.touches?e.touches[0]:e;
-  return { x:(t.clientX-rect.left)*(rawCanvas.width/rect.width), y:(t.clientY-rect.top)*(rawCanvas.height/rect.height) };
+  const rect = overlayCanvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: (t.clientX - rect.left) * (rawCanvas.width / rect.width), y: (t.clientY - rect.top) * (rawCanvas.height / rect.height) };
 }
+
+function distToSegment(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 < 1e-4) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+function pointInQuad(p, q) {
+  let inside = false;
+  for (let i = 0, j = 3; i < 4; j = i++) {
+    const xi = q[i].x, yi = q[i].y, xj = q[j].x, yj = q[j].y;
+    if (((yi > p.y) !== (yj > p.y)) && (p.x < (xj - xi) * (p.y - yi) / (yj - yi + 1e-6) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
 overlayCanvas.addEventListener('pointerdown', e => {
-  const p=getPt(e); let minD=Infinity, idx=-1;
-  corners.forEach((c,i)=>{ const d=Math.hypot(c.x-p.x,c.y-p.y); if(d<minD){minD=d;idx=i;} });
-  if (minD<rawCanvas.width*0.16) activeCorner=idx;
+  e.preventDefault();
+  if (overlayCanvas.setPointerCapture) { try { overlayCanvas.setPointerCapture(e.pointerId); } catch {} }
+  const p = getPt(e);
+  dragStartPt = p;
+  dragStartCorners = corners.map(c => ({ x: c.x, y: c.y }));
+  const refDim = Math.min(rawCanvas.width, rawCanvas.height);
+
+  // 1. Check 4 Corners first (generous touch zone, uses relative delta so finger never covers corner!)
+  let bestCorner = -1, minCornerD = Infinity;
+  corners.forEach((c, i) => {
+    const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (d < minCornerD) { minCornerD = d; bestCorner = i; }
+  });
+  if (minCornerD < refDim * 0.16) {
+    cropDragMode = { type: 'corner', idx: bestCorner };
+    loupeFocusPt = { x: corners[bestCorner].x, y: corners[bestCorner].y };
+    drawCropOverlay();
+    return;
+  }
+
+  // 2. Check 4 Side Edges (HUGE interior-friendly grab zone — touch inside near any edge and drag!)
+  const edgeDefs = [
+    { i1: 0, i2: 1, name: 'top' },
+    { i1: 1, i2: 2, name: 'right' },
+    { i1: 2, i2: 3, name: 'bottom' },
+    { i1: 3, i2: 0, name: 'left' }
+  ];
+  let bestEdge = null, minEdgeD = Infinity;
+  edgeDefs.forEach(ed => {
+    const d = distToSegment(p, corners[ed.i1], corners[ed.i2]);
+    if (d < minEdgeD) { minEdgeD = d; bestEdge = ed; }
+  });
+
+  // Even if user touches deep INSIDE the page near a side (up to 32% of page width/height from that edge), grab that whole side cleanly!
+  if (bestEdge && minEdgeD < refDim * 0.30) {
+    cropDragMode = { type: 'edge', i1: bestEdge.i1, i2: bestEdge.i2, name: bestEdge.name };
+    loupeFocusPt = {
+      x: (corners[bestEdge.i1].x + corners[bestEdge.i2].x) * 0.5,
+      y: (corners[bestEdge.i1].y + corners[bestEdge.i2].y) * 0.5
+    };
+    drawCropOverlay();
+    return;
+  }
+
+  // 3. Dead center inside the quad -> move entire box smoothly!
+  if (pointInQuad(p, corners)) {
+    cropDragMode = { type: 'move' };
+    loupeFocusPt = null;
+    drawCropOverlay();
+    return;
+  }
+
+  // 4. Outside far away -> grab nearest edge
+  if (bestEdge) {
+    cropDragMode = { type: 'edge', i1: bestEdge.i1, i2: bestEdge.i2, name: bestEdge.name };
+    loupeFocusPt = {
+      x: (corners[bestEdge.i1].x + corners[bestEdge.i2].x) * 0.5,
+      y: (corners[bestEdge.i1].y + corners[bestEdge.i2].y) * 0.5
+    };
+    drawCropOverlay();
+  }
 });
+
 overlayCanvas.addEventListener('pointermove', e => {
-  if (activeCorner<0) return; const p=getPt(e);
-  corners[activeCorner]={ x:Math.max(0,Math.min(rawCanvas.width,p.x)), y:Math.max(0,Math.min(rawCanvas.height,p.y)) };
+  if (!cropDragMode || !dragStartPt || !dragStartCorners) return;
+  e.preventDefault();
+  const p = getPt(e);
+  const dx = p.x - dragStartPt.x;
+  const dy = p.y - dragStartPt.y;
+  const W = rawCanvas.width, H = rawCanvas.height;
+  const clampX = v => Math.max(0, Math.min(W, v));
+  const clampY = v => Math.max(0, Math.min(H, v));
+
+  if (cropDragMode.type === 'corner') {
+    const i = cropDragMode.idx;
+    corners[i] = { x: clampX(dragStartCorners[i].x + dx), y: clampY(dragStartCorners[i].y + dy) };
+    loupeFocusPt = { x: corners[i].x, y: corners[i].y };
+  } else if (cropDragMode.type === 'edge') {
+    const { i1, i2, name } = cropDragMode;
+    // Move BOTH corners of that side cleanly along the edge's axis!
+    if (name === 'top' || name === 'bottom') {
+      corners[i1] = { x: dragStartCorners[i1].x, y: clampY(dragStartCorners[i1].y + dy) };
+      corners[i2] = { x: dragStartCorners[i2].x, y: clampY(dragStartCorners[i2].y + dy) };
+    } else {
+      corners[i1] = { x: clampX(dragStartCorners[i1].x + dx), y: dragStartCorners[i1].y };
+      corners[i2] = { x: clampX(dragStartCorners[i2].x + dx), y: dragStartCorners[i2].y };
+    }
+    loupeFocusPt = { x: (corners[i1].x + corners[i2].x) * 0.5, y: (corners[i1].y + corners[i2].y) * 0.5 };
+  } else if (cropDragMode.type === 'move') {
+    for (let i = 0; i < 4; i++) {
+      corners[i] = { x: clampX(dragStartCorners[i].x + dx), y: clampY(dragStartCorners[i].y + dy) };
+    }
+  }
   drawCropOverlay();
 });
-window.addEventListener('pointerup', () => activeCorner=-1);
+
+function endCropDrag() {
+  if (!cropDragMode) return;
+  cropDragMode = null; dragStartPt = null; dragStartCorners = null; loupeFocusPt = null;
+  drawCropOverlay();
+}
+window.addEventListener('pointerup', endCropDrag);
+window.addEventListener('pointercancel', endCropDrag);
+
+document.getElementById('btnReAutoDetect').onclick = () => {
+  corners = autoDetectCorners(rawCanvas);
+  drawCropOverlay();
+  showToast('🎯 स्मार्ट Auto-Crop लागू हो गया!');
+};
+document.getElementById('btnFullPageCrop').onclick = () => {
+  corners = [
+    { x: 0, y: 0 },
+    { x: rawCanvas.width, y: 0 },
+    { x: rawCanvas.width, y: rawCanvas.height },
+    { x: 0, y: rawCanvas.height }
+  ];
+  drawCropOverlay();
+  showToast('⬜ पूरा पेज चुन लिया गया!');
+};
 
 document.getElementById('btnDoAdjust').onclick = () => {
   setLoader(true, 'Straightening & 8K Cleaning...');
@@ -1914,7 +2366,7 @@ document.getElementById('btnExportMultiPdf').onclick = () => { if(pdfPages.lengt
 
 </script>
 <script>
-// ================= ISOLATED AUTO-DISCOVER AI HANDWRITING OCR ENGINE (v12) =================
+// ================= ISOLATED AUTO-DISCOVER AI HANDWRITING OCR ENGINE (v13) =================
 (function() {
   let ocrMode = 'legal_hw';
 
