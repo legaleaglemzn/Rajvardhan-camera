@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rajvardhan-cam-v10';
+const CACHE_NAME = 'rajvardhan-cam-v11';
 const ASSETS = [
   '/Rajvardhan-camera/',
   '/Rajvardhan-camera/index.html',
@@ -8,10 +8,9 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).catch(() => {})
   );
 });
 
@@ -25,7 +24,15 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const req = event.request;
+  // Always fetch fresh HTML/manifest from network with no-store when online
+  if (req.mode === 'navigate' || req.url.endsWith('.html') || req.url.endsWith('manifest.json')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' }).catch(() => caches.match(req))
+    );
+    return;
+  }
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(req).catch(() => caches.match(req))
   );
 });

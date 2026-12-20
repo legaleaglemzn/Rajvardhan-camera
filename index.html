@@ -470,6 +470,29 @@
     padding: 4px 0;
   }
 
+
+  #ocrModal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    background: rgba(0, 0, 0, 0.72) !important;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #ocrModal.show {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  #btnOpenOcr {
+    position: relative;
+    z-index: 5;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
 </style>
 </head>
 <body>
@@ -534,7 +557,7 @@
     <div class="sub-hud">
       <div class="status-pill">
         <span class="rec-dot" id="recDot"></span>
-        <span id="badgeText">1-Click 8K Auto-Adjust: ON</span>
+        <span id="badgeText">v11 • 1-Click 8K Auto-Adjust: ON</span>
       </div>
       <button class="install-pill" id="btnInstallApp">📲 Install App</button>
     </div>
@@ -640,7 +663,7 @@
 <div class="studio" id="studio">
   <div class="studio-top">
     <button class="text-btn" id="btnCloseStudio">← Back</button>
-    <div class="studio-title" id="studioTitle">8K Document Studio</div>
+    <div class="studio-title" id="studioTitle">8K Document Studio (v11)</div>
     <div style="display:flex; gap:6px;">
       <button class="text-btn" id="btnCompareToggle" style="display:none;">Compare</button>
       <button class="text-btn" id="btnRotate">↻ 90°</button>
@@ -676,7 +699,7 @@
         <div class="mini-sl"><span>Paper Whiteness</span><input type="range" id="slWhite" min="175" max="245" value="218" /></div>
         <div class="mini-sl"><span>8K Sharpness</span><input type="range" id="slSharp" min="0" max="100" value="72" /></div>
       </div>
-      <button class="magic-btn" id="btnOpenOcr" style="padding:11px; font-size:13.5px; background:linear-gradient(135deg,#a855f7,#00bbf9); color:#fff;">🔍 AI OCR — गंदी हैंडराइटिंग / केस डायरी पढ़ें</button>
+      <button type="button" class="magic-btn" id="btnOpenOcr" onclick="window.openOcrModal()" style="padding:12px; font-size:14px; background:linear-gradient(135deg,#6d28d9,#0284c7); color:#fff !important;">🔍 AI OCR (v11) — गंदी हैंडराइटिंग / केस डायरी पढ़ें</button>
       <div class="export-grid">
         <button class="exp-btn primary" id="btnSaveDocImg">Save</button>
         <button class="exp-btn" id="btnSaveDocPdf">A4 PDF</button>
@@ -756,8 +779,8 @@
         <a class="key-help-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">🔑 फ्री Key यहाँ से लें →</a>
       </div>
       <div style="display:flex; gap:6px;">
-        <input type="password" id="geminiApiKey" class="ocr-input" placeholder="AIza... वाली Key यहाँ पेस्ट करें" />
-        <button class="exp-btn primary" id="btnSaveApiKey" style="padding:0 14px; white-space:nowrap;">Save</button>
+        <input type="password" id="geminiApiKey" class="ocr-input" placeholder="AQ... या AIza... वाली Key यहाँ पेस्ट करें" />
+        <button type="button" class="exp-btn primary" id="btnSaveApiKey" onclick="window.saveOcrKey()" style="padding:0 14px; white-space:nowrap;">Save</button>
       </div>
     </div>
 
@@ -767,14 +790,14 @@
       <button class="chip" data-omode="translate_en">🌐 Read + English Translation</button>
     </div>
 
-    <button class="magic-btn" id="btnRunAiOcr" style="padding:12px;">✨ ✨ पूरे पेज का टेक्स्ट पढ़ें</button>
+    <button type="button" class="magic-btn" id="btnRunAiOcr" onclick="window.runAiOcrNow()" style="padding:12px;">✨ पूरे पेज का टेक्स्ट पढ़ें</button>
 
     <textarea id="ocrOutput" class="ocr-box" placeholder="Extracted text will appear here. You can edit, copy, or share it directly..."></textarea>
 
     <div class="export-grid" style="grid-template-columns:1fr 1fr 1fr;">
-      <button class="exp-btn primary" id="btnCopyOcr">📋 Copy Text</button>
-      <button class="exp-btn" id="btnShareOcr">📤 WhatsApp</button>
-      <button class="exp-btn" id="btnSaveOcrTxt">💾 Save .TXT</button>
+      <button type="button" class="exp-btn primary" id="btnCopyOcr" onclick="window.copyOcrText()">📋 Copy Text</button>
+      <button type="button" class="exp-btn" id="btnShareOcr" onclick="window.shareOcrText()">📤 WhatsApp</button>
+      <button type="button" class="exp-btn" id="btnSaveOcrTxt" onclick="window.saveOcrTxt()">💾 Save .TXT</button>
     </div>
   </div>
 </div>
@@ -1109,7 +1132,7 @@ function switchSection(sec) {
   if (isDoc) {
     video.style.filter = 'none';
     horizonWrap.classList.remove('show'); histCanvas.classList.remove('show'); liveFxCanvas.classList.remove('show');
-    stageBadge.textContent = autoAdjustOnCapture ? '1-Click 8K Auto-Adjust: ON' : 'Manual Corner Crop Mode';
+    stageBadge.textContent = autoAdjustOnCapture ? 'v11 • 1-Click 8K Auto-Adjust: ON' : 'Manual Corner Crop Mode';
   } else {
     syncLiveFilter();
     horizonWrap.classList.toggle('show', showLevel);
@@ -1137,7 +1160,7 @@ document.querySelectorAll('#docSubmodes .m-tab').forEach(b => {
   b.onclick = () => {
     document.querySelectorAll('#docSubmodes .m-tab').forEach(x => x.classList.remove('active'));
     b.classList.add('active'); docSubmode = b.dataset.dmode; idCardFront = null;
-    stageBadge.textContent = docSubmode === 'idcard' ? 'ID Card: Capture Front Side' : (docSubmode === 'multi' ? 'Multi-Page PDF Mode' : '1-Click 8K Auto-Adjust: ON');
+    stageBadge.textContent = docSubmode === 'idcard' ? 'ID Card: Capture Front Side' : (docSubmode === 'multi' ? 'Multi-Page PDF Mode' : 'v11 • 1-Click 8K Auto-Adjust: ON');
   };
 });
 document.querySelectorAll('#camSubmodes .m-tab').forEach(b => {
@@ -1158,7 +1181,7 @@ document.getElementById('toolsSheet').onclick = e => { if (e.target.id === 'tool
 
 document.getElementById('tAutoAdj').onclick = function() {
   autoAdjustOnCapture = !autoAdjustOnCapture; this.classList.toggle('active', autoAdjustOnCapture);
-  if (activeSection === 'doc') stageBadge.textContent = autoAdjustOnCapture ? '1-Click 8K Auto-Adjust: ON' : 'Manual Corner Crop Mode';
+  if (activeSection === 'doc') stageBadge.textContent = autoAdjustOnCapture ? 'v11 • 1-Click 8K Auto-Adjust: ON' : 'Manual Corner Crop Mode';
 };
 document.getElementById('tGrid').onclick = function() {
   gridIdx = (gridIdx+1)%gridModes.length; gridOverlay.className = 'grid-overlay '+gridModes[gridIdx];
@@ -1663,7 +1686,7 @@ function handleIdCardStep() {
 
 function openDocStudio(showCrop) {
   studio.classList.add('show'); isCropped=!showCrop; compareMode=false;
-  document.getElementById('studioTitle').textContent = showCrop?'Adjust Corners':'8K Document Studio';
+  document.getElementById('studioTitle').textContent = showCrop?'Adjust Corners (v11)':'8K Document Studio (v11)';
   document.getElementById('cropControls').style.display = showCrop?'block':'none';
   document.getElementById('docExportControls').style.display = showCrop?'none':'flex';
   document.getElementById('photoLabControls').style.display = 'none';
@@ -1876,103 +1899,183 @@ window.removePdfPage = idx => { pdfPages.splice(idx,1); updateRightDock(); if(!p
 document.getElementById('btnClearPdfQueue').onclick = () => { pdfPages=[]; updateRightDock(); document.getElementById('pdfModal').classList.remove('show'); };
 document.getElementById('btnExportMultiPdf').onclick = () => { if(pdfPages.length){ buildAndDownloadPdf(pdfPages,`AetherMultiDoc_${pdfPages.length}Pages.pdf`); document.getElementById('pdfModal').classList.remove('show'); } };
 
-// ================= AI HANDWRITING OCR ENGINE (GEMINI VISION) =================
-let ocrMode = 'legal_hw';
-const savedKey = localStorage.getItem('aether_gemini_key') || '';
-if (savedKey) document.getElementById('geminiApiKey').value = savedKey;
+</script>
+<script>
+// ================= ISOLATED BULLETPROOF AI HANDWRITING OCR ENGINE (v11) =================
+(function() {
+  let ocrMode = 'legal_hw';
 
-document.getElementById('btnOpenOcr').onclick = () => {
-  document.getElementById('ocrModal').classList.add('show');
-};
-document.getElementById('btnSaveApiKey').onclick = () => {
-  const k = document.getElementById('geminiApiKey').value.trim();
-  if (!k) return showToast('Please paste API key first');
-  localStorage.setItem('aether_gemini_key', k);
-  showToast('API Key Saved on Phone!');
-};
-document.querySelectorAll('#ocrModeChips .chip').forEach(c => {
-  c.onclick = () => {
-    document.querySelectorAll('#ocrModeChips .chip').forEach(x => x.classList.remove('active'));
-    c.classList.add('active'); ocrMode = c.dataset.omode;
-  };
-});
-
-document.getElementById('btnRunAiOcr').onclick = async () => {
-  const apiKey = (document.getElementById('geminiApiKey').value || localStorage.getItem('aether_gemini_key') || '').trim();
-  if (!apiKey) {
-    showToast('Please paste your free Google AI Studio API Key first!');
-    document.getElementById('geminiApiKey').focus();
-    return;
+  function safeGetKey() {
+    try { return localStorage.getItem('aether_gemini_key') || ''; } catch (e) { return ''; }
   }
-  localStorage.setItem('aether_gemini_key', apiKey);
-  setLoader(true, 'AI Vision reading handwriting...');
+  function safeSetKey(val) {
+    try { localStorage.setItem('aether_gemini_key', val); } catch (e) {}
+  }
+  function notify(msg) {
+    if (typeof showToast === 'function') showToast(msg);
+    else alert(msg);
+  }
 
-  const prompts = {
-    legal_hw: 'You are an expert Indian court & UP Police legal document transcriber. Carefully read EVERY word of this handwritten or printed document (such as Peshkar witness statements, Daroga Case Diary, FIR, court order, or land record) in Hindi (Devanagari) and/or English. Decipher messy, cursive, or rushed handwriting with maximum accuracy using legal context (names, dates, IPC/BNS/CrPC/BNSS sections, police station, court terms). Output ONLY the clean, complete transcribed text preserving paragraph structure. If a single word is genuinely illegible, write [अस्पष्ट].',
-    general: 'Extract and transcribe ALL text from this document accurately in its original language (Hindi/English). Preserve headings, numbers, dates, and line breaks. Output ONLY the extracted text.',
-    translate_en: 'First transcribe all Hindi/English text from this document accurately, then provide a clean, faithful English translation below it.'
-  };
+  const keyInput = document.getElementById('geminiApiKey');
+  const saved = safeGetKey();
+  if (saved && keyInput) keyInput.value = saved;
 
-  try {
-    // Use high-res JPEG from cleanCanvas (or warpedCanvas if user prefers original strokes)
-    const b64 = cleanCanvas.toDataURL('image/jpeg', 0.92).split(',')[1];
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-    let data = null, lastErr = 'API Error';
-    for (const mdl of models) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompts[ocrMode] },
-              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
-            ]
-          }],
-          generationConfig: { temperature: 0.1 }
-        })
-      });
-      const json = await resp.json();
-      if (resp.ok) { data = json; break; }
-      lastErr = (json.error && json.error.message) ? json.error.message : 'API Error';
+  window.openOcrModal = function() {
+    const modal = document.getElementById('ocrModal');
+    if (modal) {
+      modal.classList.add('show');
+      modal.style.display = 'flex';
     }
-    if (!data) throw new Error(lastErr);
-    const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
-      ? data.candidates[0].content.parts.map(p => p.text || '').join('\n').trim()
-      : '';
-    document.getElementById('ocrOutput').value = text || 'No text detected.';
-    showToast('✨ Handwriting Read Successfully!');
-  } catch (err) {
-    document.getElementById('ocrOutput').value = 'Error: ' + err.message + '\n\nCheck your API key or internet connection.';
-    showToast('OCR Failed — Check API Key');
-  } finally {
-    setLoader(false);
+  };
+
+  window.saveOcrKey = function() {
+    const k = (document.getElementById('geminiApiKey').value || '').trim();
+    if (!k) return notify('कृपया पहले अपनी API Key पेस्ट करें');
+    safeSetKey(k);
+    notify('✅ API Key सेव हो गई!');
+  };
+
+  // Close when tapping dark backdrop outside sheet
+  const ocrModalEl = document.getElementById('ocrModal');
+  if (ocrModalEl) {
+    ocrModalEl.addEventListener('click', function(e) {
+      if (e.target === ocrModalEl) {
+        ocrModalEl.classList.remove('show');
+        ocrModalEl.style.display = 'none';
+      }
+    });
+    const closeBtn = ocrModalEl.querySelector('.text-btn');
+    if (closeBtn) {
+      closeBtn.onclick = function() {
+        ocrModalEl.classList.remove('show');
+        ocrModalEl.style.display = 'none';
+      };
+    }
   }
-};
 
-document.getElementById('btnCopyOcr').onclick = async () => {
-  const txt = document.getElementById('ocrOutput').value;
-  if (!txt) return showToast('No text to copy');
-  await navigator.clipboard.writeText(txt);
-  showToast('📋 Text Copied!');
-};
-document.getElementById('btnShareOcr').onclick = async () => {
-  const txt = document.getElementById('ocrOutput').value;
-  if (!txt) return showToast('No text to share');
-  if (navigator.share) await navigator.share({ title: 'AetherCam OCR Text', text: txt });
-  else { await navigator.clipboard.writeText(txt); showToast('Copied for WhatsApp!'); }
-};
-document.getElementById('btnSaveOcrTxt').onclick = () => {
-  const txt = document.getElementById('ocrOutput').value;
-  if (!txt) return showToast('No text to save');
-  const a = document.createElement('a');
-  a.download = `AetherOCR_${Date.now()}.txt`;
-  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
-  a.click();
-  showToast('💾 Saved as .TXT!');
-};
+  document.querySelectorAll('#ocrModeChips .chip').forEach(function(c) {
+    c.onclick = function() {
+      document.querySelectorAll('#ocrModeChips .chip').forEach(function(x) { x.classList.remove('active'); });
+      c.classList.add('active');
+      ocrMode = c.dataset.omode;
+    };
+  });
 
+  window.runAiOcrNow = async function() {
+    const apiKey = ((document.getElementById('geminiApiKey').value || '') || safeGetKey()).trim();
+    if (!apiKey) {
+      notify('पहले अपनी AQ... या AIza... API Key पेस्ट करें!');
+      if (keyInput) keyInput.focus();
+      return;
+    }
+    safeSetKey(apiKey);
+    const outBox = document.getElementById('ocrOutput');
+    outBox.value = '⏳ AI हैंडराइटिंग पढ़ रहा है... कृपया 3–5 सेकंड रुकें...';
+    if (typeof setLoader === 'function') setLoader(true, 'AI हैंडराइटिंग पढ़ रहा है...');
+
+    const prompts = {
+      legal_hw: 'You are an expert Indian court & UP Police legal document transcriber. Carefully read EVERY word of this handwritten or printed document (such as Peshkar witness statements, Daroga Case Diary, FIR, court order, or land record) in Hindi (Devanagari) and/or English. Decipher messy, cursive, or rushed handwriting with maximum accuracy using legal context (names, dates, IPC/BNS/CrPC/BNSS sections, police station, court terms). Output ONLY the clean, complete transcribed text preserving paragraph structure. If a single word is genuinely illegible, write [अस्पष्ट].',
+      general: 'Extract and transcribe ALL text from this document accurately in its original language (Hindi/English). Preserve headings, numbers, dates, and line breaks. Output ONLY the extracted text.',
+      translate_en: 'First transcribe all Hindi/English text from this document accurately, then provide a clean, faithful English translation below it.'
+    };
+
+    try {
+      // Use straightened original image (warpedCanvas) for messy handwriting so faint pen strokes are never lost!
+      const srcCanvas = (typeof warpedCanvas !== 'undefined' && warpedCanvas.width > 50)
+        ? warpedCanvas
+        : ((typeof cleanCanvas !== 'undefined' && cleanCanvas.width > 50) ? cleanCanvas : document.getElementById('previewCanvas'));
+      const b64 = srcCanvas.toDataURL('image/jpeg', 0.90).split(',')[1];
+
+      // Automatically support BOTH Vertex AI Express Mode keys (AQ....) AND Google AI Studio keys (AIza...)
+      const isVertexKey = apiKey.startsWith('AQ.');
+      const endpoints = isVertexKey
+        ? [
+            `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`
+          ]
+        : [
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`
+          ];
+
+      const payload = JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: prompts[ocrMode] || prompts.legal_hw },
+            { inlineData: { mimeType: 'image/jpeg', data: b64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.1 }
+      });
+
+      let data = null, lastErr = 'API Error';
+      for (const url of endpoints) {
+        try {
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+          });
+          const json = await resp.json();
+          if (resp.ok && json.candidates && json.candidates[0]) {
+            data = json;
+            break;
+          }
+          lastErr = (json.error && json.error.message) ? json.error.message : ('HTTP ' + resp.status);
+        } catch (netErr) {
+          lastErr = netErr.message;
+        }
+      }
+      if (!data) throw new Error(lastErr);
+
+      const parts = (data.candidates[0].content && data.candidates[0].content.parts) ? data.candidates[0].content.parts : [];
+      const text = parts.map(function(p) { return p.text || ''; }).join('\n').trim();
+      outBox.value = text || 'कोई टेक्स्ट नहीं मिला।';
+      notify('✨ पूरा टेक्स्ट पढ़ लिया गया!');
+    } catch (err) {
+      outBox.value = 'Error: ' + err.message + '\n\nकृपया अपनी API Key और इंटरनेट चेक करें।';
+      notify('OCR Error — नीचे बॉक्स में देखें');
+    } finally {
+      if (typeof setLoader === 'function') setLoader(false);
+    }
+  };
+
+  window.copyOcrText = async function() {
+    const txt = (document.getElementById('ocrOutput').value || '').trim();
+    if (!txt) return notify('कॉपी करने के लिए कोई टेक्स्ट नहीं है');
+    try {
+      await navigator.clipboard.writeText(txt);
+      notify('📋 टेक्स्ट कॉपी हो गया!');
+    } catch (e) {
+      document.getElementById('ocrOutput').select();
+      document.execCommand('copy');
+      notify('📋 टेक्स्ट कॉपी हो गया!');
+    }
+  };
+
+  window.shareOcrText = async function() {
+    const txt = (document.getElementById('ocrOutput').value || '').trim();
+    if (!txt) return notify('शेयर करने के लिए कोई टेक्स्ट नहीं है');
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Rajvardhan Cam OCR', text: txt }); } catch (e) {}
+    } else {
+      window.copyOcrText();
+    }
+  };
+
+  window.saveOcrTxt = function() {
+    const txt = (document.getElementById('ocrOutput').value || '').trim();
+    if (!txt) return notify('सेव करने के लिए कोई टेक्स्ट नहीं है');
+    const a = document.createElement('a');
+    a.download = 'RajvardhanOCR_' + Date.now() + '.txt';
+    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    a.click();
+    notify('💾 .TXT फाइल सेव हो गई!');
+  };
+})();
 </script>
 </body>
 </html>
