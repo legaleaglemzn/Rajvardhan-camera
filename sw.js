@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rajvardhan-cam-v11';
+const CACHE_NAME = 'rajvardhan-cam-v12';
 const ASSETS = [
   '/Rajvardhan-camera/',
   '/Rajvardhan-camera/index.html',
