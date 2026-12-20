@@ -1,17 +1,25 @@
 {
-  "name": "AetherCam Ultra v3 — 8K Doc & 25+ Flagship Cam",
-  "short_name": "AetherCam v3",
-  "description": "1-Click 8K Document Scanner + 25+ Flagship Camera Features",
+  "id": "./index.html",
+  "name": "AetherCam Ultra — 8K Doc & Pro Camera",
+  "short_name": "AetherCam",
+  "description": "1-Click 8K Document Scanner & Flagship Pro Camera",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#040712",
-  "theme_color": "#040712",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
